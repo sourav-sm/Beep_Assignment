@@ -86,3 +86,48 @@ def dedupe(jobs):
 
 def fresher_feed(jobs):
     return [dict(j, city=normalize_city(j["city"])) for j in dedupe(jobs) if is_fresher(j)]
+
+
+def search(jobs, city=None, role_contains=None, fresher_only=True):
+    """
+    Search jobs by city and role.
+
+    Args:
+        jobs: List of job dictionaries.
+        city: Optional city filter.
+        role_contains: Optional substring to search in job title.
+        fresher_only: If True, return only fresher-friendly jobs.
+
+    Returns:
+        Filtered list of jobs.
+    """
+
+    # Step 1: Clean and deduplicate jobs
+    if fresher_only:
+        results = fresher_feed(jobs)
+    else:
+        results = [
+            dict(j, city=normalize_city(j.get("city", "")))
+            for j in dedupe(jobs)
+        ]
+
+    # Step 2: Filter by city
+    if city:
+        normalized_filter_city = normalize_city(city).casefold()
+
+        results = [
+            job for job in results
+            if normalize_city(job.get("city", "")).casefold()
+            == normalized_filter_city
+        ]
+
+    # Step 3: Filter by role/title
+    if role_contains:
+        query = role_contains.strip().casefold()
+
+        results = [
+            job for job in results
+            if query in job.get("title", "").casefold()
+        ]
+
+    return results
